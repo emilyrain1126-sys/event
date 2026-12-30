@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>學生品格集點與活動簽到系統</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;700;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Noto Serif TC', serif;
+      background-color: #ebe2d0;
+      background-image:
+        radial-gradient(rgba(139, 115, 85, 0.16) 1.2px, transparent 1.2px),
+        linear-gradient(180deg, rgba(244, 236, 219, 0.85) 0%, rgba(226, 213, 189, 0.9) 100%);
+      background-size: 28px 28px, 100% 100%;
+      color: #2b2620;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* 古典雙層邊框 */
+    .frame-border {
+      position: fixed;
+      inset: 12px;
+      border: 2px solid rgba(158, 53, 43, 0.25);
+      outline: 1px solid rgba(122, 107, 89, 0.35);
+      outline-offset: -6px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* 書卷卡片 */
+    .scroll-card {
+      background: rgba(253, 250, 243, 0.94);
+      border: 1px solid #c9b99e;
+      box-shadow:
+        0 18px 40px -12px rgba(62, 47, 32, 0.22),
+        inset 0 0 0 4px rgba(253, 250, 243, 0.8),
+        inset 0 0 0 5px rgba(182, 165, 138, 0.45);
+      backdrop-filter: blur(4px);
+    }
+
+    /* 朱砂印章按鈕 */
+    .seal-btn {
+      background: linear-gradient(180deg, #b03d32 0%, #8f2d24 100%);
+      color: #fdf8f3;
+      border: 1px solid #75221a;
+      box-shadow: 0 6px 14px -4px rgba(143, 45, 36, 0.45);
+      transition: all 0.2s ease;
+    }
+    .seal-btn:hover {
+      background: linear-gradient(180deg, #bd4438 0%, #9b3329 100%);
+      transform: translateY(-1px);
+    }
+    .seal-btn:active {
+      transform: translateY(1px);
+    }
+    .seal-btn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* 圓形選擇按鈕 */
+    .circle-btn {
+      width: 52px;
+      height: 52px;
+      border-radius: 9999px;
+      border: 1.5px solid #cbbca4;
+      background-color: #fdfbf7;
+      color: #2b2620;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s ease;
+    }
+    .circle-btn:hover {
+      border-color: #9e352b;
+      background-color: #f3ebdd;
+      color: #9e352b;
+    }
+    .circle-btn.active {
+      background-color: #9e352b;
+      border-color: #7d261e;
+      color: #fdf8f3;
+      box-shadow: 0 4px 10px -2px rgba(158, 53, 43, 0.45);
+    }
+
+    /* 彈窗動畫 */
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.92); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    .animate-pop {
+      animation: popIn 0.22s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="relative flex items-center justify-center p-4 sm:p-6">
+
+  <!-- 古風底圖裝飾（SVG） -->
+  <div class="frame-border rounded-lg"></div>
+  <!-- 左上竹影 -->
+  <svg class="fixed top-0 left-0 w-48 sm:w-64 h-48 sm:h-64 opacity-20 pointer-events-none z-0 text-[#4a4236]" viewBox="0 0 200 200" fill="currentColor">
+    <path d="M18,0 L24,0 L20,140 L14,140 Z M48,0 L53,0 L58,100 L52,100 Z"/>
+    <path d="M22,35 Q55,20 82,30 Q50,42 22,35 Z M20,70 Q-5,55 -10,40 Q15,52 20,70 Z M54,50 Q85,45 105,60 Q75,62 54,50 Z M18,105 Q45,95 70,110 Q42,115 18,105 Z"/>
+  </svg>
+  <!-- 右上朱砂紅日與祥雲 -->
+  <svg class="fixed top-6 right-8 w-36 sm:w-48 h-36 sm:h-48 opacity-30 pointer-events-none z-0" viewBox="0 0 200 200">
+    <circle cx="130" cy="60" r="34" fill="#b84a39" />
+    <path d="M40,95 Q60,80 85,90 Q105,72 135,88 Q160,80 175,98 Z" fill="#8f7e67" opacity="0.45"/>
+    <path d="M70,115 Q95,102 120,112 Q140,100 165,118 Z" fill="#8f7e67" opacity="0.35"/>
+  </svg>
+  <!-- 底部層巒遠山 -->
+  <svg class="fixed bottom-0 left-0 w-full h-36 sm:h-48 opacity-35 pointer-events-none z-0" viewBox="0 0 1440 220" preserveAspectRatio="none">
+    <path d="M0,140 Q240,60 480,130 T960,110 T1440,135 L1440,220 L0,220 Z" fill="#c2b296" />
+    <path d="M0,170 Q320,105 640,165 T1280,145 L1440,160 L1440,220 L0,220 Z" fill="#a89679" />
+  </svg>
+
+  <!-- 右上角低調設定按鈕 -->
+  <button
+    type="button"
+    onclick="openSettings()"
+    title="系統設定"
+    class="fixed top-5 right-5 z-20 w-9 h-9 rounded-full bg-[#fdfaf3]/80 border border-[#c9b99e] text-[#7a6b59] hover:text-[#9e352b] hover:border-[#9e352b] flex items-center justify-center shadow-sm transition"
+  >
+    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+      <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+    </svg>
+  </button>
+
+  <!-- 主容器 -->
+  <main class="relative z-10 w-full max-w-md mx-auto">
+    <!-- 未設定提示（僅在網址為空時顯示） -->
+    <div id="setupBanner" class="hidden mb-4 p-4 rounded-xl bg-[#fff3e0] border border-[#e6c280] text-[#7a4f01] text-sm shadow">
+      尚未設定 Google Apps Script 網址，請點擊右上角齒輪進行設定。
+    </div>
+
+    <!-- 極簡書卷輸入卡片 -->
+    <div class="scroll-card rounded-2xl p-6 sm:p-8">
+      <form id="checkInForm" class="space-y-5">
+        <!-- 活動選擇（點擊彈出選擇視窗） -->
+        <div>
+          <label class="block text-sm font-bold text-[#3c342b] mb-2 tracking-widest">▎活動</label>
+          <button
+            type="button"
+            id="eventTrigger"
+            onclick="openPicker('event')"
+            class="w-full rounded-lg border border-[#cbbca4] bg-[#fdfbf7] px-4 py-3 text-[#2b2620] hover:border-[#9e352b] focus:outline-none transition text-base font-bold flex items-center justify-between"
+          >
+            <span id="eventDisplay" class="text-[#a89a86]">載入中...</span>
+            <span class="text-xs text-[#9e352b]">點擊選擇</span>
+          </button>
+          <select id="eventSelect" class="hidden"></select>
+        </div>
+
+        <!-- 年級選擇（點擊彈出圓形按鈕） -->
+        <div>
+          <label class="block text-sm font-bold text-[#3c342b] mb-2 tracking-widest">▎年級</label>
+          <button
+            type="button"
+            id="gradeTrigger"
+            onclick="openPicker('grade')"
+            class="w-full rounded-lg border border-[#cbbca4] bg-[#fdfbf7] px-4 py-3 text-[#2b2620] hover:border-[#9e352b] focus:outline-none transition text-base font-bold flex items-center justify-between"
+          >
+            <span id="gradeDisplay">7 年級</span>
+            <span class="text-xs text-[#9e352b]">點擊選擇</span>
+          </button>
+        </div>
+
+        <!-- 班級與座號（並排顯示，點擊彈出圓形按鈕） -->
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-bold text-[#3c342b] mb-2 tracking-widest">▎班級</label>
+            <button
+              type="button"
+              id="classTrigger"
+              onclick="openPicker('class')"
+              class="w-full rounded-lg border border-[#cbbca4] bg-[#fdfbf7] px-4 py-3 text-[#2b2620] hover:border-[#9e352b] focus:outline-none transition text-base font-bold flex items-center justify-between"
+            >
+              <span id="classDisplay" class="text-[#a89a86]">請選擇</span>
+            </button>
+          </div>
+
+          <div>
+            <label class="block text-sm font-bold text-[#3c342b] mb-2 tracking-widest">▎座號</label>
+            <button
+              type="button"
+              id="seatTrigger"
+              onclick="openPicker('seat')"
+              class="w-full rounded-lg border border-[#cbbca4] bg-[#fdfbf7] px-4 py-3 text-[#2b2620] hover:border-[#9e352b] focus:outline-none transition text-base font-bold flex items-center justify-between"
+            >
+              <span id="seatDisplay" class="text-[#a89a86]">請選擇</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 查詢姓名按鈕 -->
+        <button
+          type="submit"
+          id="submitBtn"
+          class="seal-btn w-full rounded-xl py-3.5 text-lg font-bold tracking-[0.25em] mt-2"
+        >
+          查詢姓名
+        </button>
+      </form>
+    </div>
+
+    <!-- 狀態提示訊息區 -->
+    <div id="feedbackBox" class="hidden mt-5 rounded-xl p-4 border shadow-sm animate-pop">
+      <div class="flex items-start gap-3">
+        <div id="feedbackIcon" class="text-xl leading-none mt-0.5"></div>
+        <div class="flex-1 min-w-0">
+          <h3 id="feedbackTitle" class="font-bold text-base"></h3>
+          <p id="feedbackMessage" class="text-sm mt-1 break-words"></p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- 圓形按鈕選擇器彈窗 -->
+  <div id="pickerModal" class="hidden fixed inset-0 z-40 bg-black/45 backdrop-blur-[2px] flex items-center justify-center p-4" onclick="closePickerOnBackdrop(event)">
+    <div class="scroll-card rounded-2xl w-full max-w-sm p-5 animate-pop">
+      <div class="flex items-center justify-between mb-4 pb-2 border-b border-[#e2d6c1]">
+        <h3 id="pickerTitle" class="text-lg font-bold text-[#3c342b] tracking-widest">請選擇</h3>
+        <button type="button" onclick="closePicker()" class="w-8 h-8 rounded-full hover:bg-[#e8decb] text-[#7a6b59] flex items-center justify-center font-bold">✕</button>
+      </div>
+      <div id="pickerGrid" class="grid grid-cols-5 gap-3 justify-items-center max-h-[60vh] overflow-y-auto py-1"></div>
+    </div>
+  </div>
+
+  <!-- 確認姓名並蓋章彈窗 -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="scroll-card rounded-2xl w-full max-w-sm p-6 text-center animate-pop">
+      <p class="text-xs tracking-[0.2em] text-[#7a6b59] mb-1">請確認學生身分</p>
+      <p id="confirmEvent" class="text-sm font-bold text-[#9e352b] mb-3"></p>
+      <div class="bg-[#f4ecdb] border border-[#d6c7ad] rounded-xl py-4 px-3 mb-4">
+        <p id="confirmClassInfo" class="text-sm text-[#5c5042] mb-1"></p>
+        <p id="confirmStudentName" class="text-3xl font-black text-[#2b2620] tracking-widest"></p>
+        <div class="mt-3 pt-2.5 border-t border-[#d6c7ad]/70 flex items-center justify-center gap-4 text-xs text-[#5c5042]">
+          <span id="confirmCountInfo">總累計：0 次</span>
+          <span class="text-[#c9b99e]">|</span>
+          <span id="confirmEventCountInfo" class="font-bold text-[#9e352b]">此活動：0 次</span>
+        </div>
+      </div>
+      <!-- 查看所有活動紀錄按鈕 -->
+      <button type="button" onclick="openHistoryModal()" class="w-full mb-4 py-2 rounded-lg border border-[#c9b99e] bg-[#fdfbf7] text-[#5c5042] text-sm font-bold hover:border-[#9e352b] hover:text-[#9e352b] transition flex items-center justify-center gap-1.5">
+        <span>📜</span> 查看所有活動紀錄
+      </button>
+      <div class="grid grid-cols-2 gap-3">
+        <button type="button" onclick="closeConfirmModal()" class="py-3 rounded-xl border border-[#cbbca4] bg-[#fdfbf7] text-[#5c5042] font-bold hover:bg-[#e8decb] transition">
+          取消
+        </button>
+        <button type="button" id="confirmStampBtn" onclick="executeCheckIn()" class="seal-btn py-3 rounded-xl font-bold tracking-widest">
+          確認蓋章
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 所有活動紀錄彈窗 -->
+  <div id="historyModal" class="hidden fixed inset-0 z-[60] bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-4" onclick="closeHistoryOnBackdrop(event)">
+    <div class="scroll-card rounded-2xl w-full max-w-md p-5 animate-pop">
+      <div class="flex items-center justify-between mb-3 pb-2 border-b border-[#e2d6c1]">
+        <div>
+          <h3 id="historyTitle" class="text-lg font-bold text-[#3c342b] tracking-widest">活動紀錄</h3>
+          <p id="historySubtitle" class="text-xs text-[#7a6b59] mt-0.5"></p>
+        </div>
+        <button type="button" onclick="closeHistoryModal()" class="w-8 h-8 rounded-full hover:bg-[#e8decb] text-[#7a6b59] flex items-center justify-center font-bold">✕</button>
+      </div>
+      <div id="historyList" class="space-y-2.5 max-h-[55vh] overflow-y-auto pr-1 py-1"></div>
+      <button type="button" onclick="closeHistoryModal()" class="w-full mt-4 py-2.5 rounded-xl border border-[#cbbca4] bg-[#fdfbf7] text-[#5c5042] font-bold hover:bg-[#e8decb] transition">
+        返回確認視窗
+      </button>
+    </div>
+  </div>
+
+  <!-- 滿三次品格貼紙恭喜彈窗 -->
+  <div id="stickerModal" class="hidden fixed inset-0 z-[70] bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="scroll-card rounded-2xl w-full max-w-sm p-6 text-center animate-pop">
+      <div class="text-5xl mb-3">🎊</div>
+      <h3 class="text-2xl font-black text-[#9e352b] tracking-widest mb-2">恭喜獲頒貼紙！</h3>
+      <p id="stickerStudentText" class="text-base font-bold text-[#3c342b] mb-2"></p>
+      <p class="text-sm text-[#7a6b59] mb-5">已達成集點門檻，可領取品格貼紙一張！</p>
+      <button type="button" onclick="closeStickerModal()" class="seal-btn w-full py-3 rounded-xl font-bold tracking-widest">
+        太棒了
+      </button>
+    </div>
+  </div>
+
+  <!-- 系統設定彈窗 -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="scroll-card rounded-2xl w-full max-w-md p-6 animate-pop">
+      <h3 class="text-lg font-bold text-[#3c342b] mb-3 tracking-widest">系統設定</h3>
+      <label class="block text-sm text-[#5c5042] mb-2">Google Apps Script 網頁應用程式網址</label>
+      <input
+        type="url"
+        id="apiUrlInput"
+        placeholder="https://script.google.com/macros/s/.../exec"
+        class="w-full rounded-lg border border-[#cbbca4] bg-[#fdfbf7] px-3 py-2.5 text-sm text-[#2b2620] focus:outline-none focus:border-[#9e352b] mb-4"
+      />
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="closeSettings()" class="px-4 py-2 rounded-lg border border-[#cbbca4] text-sm font-bold text-[#5c5042] hover:bg-[#e8decb]">取消</button>
+        <button type="button" onclick="saveSettings()" class="seal-btn px-5 py-2 rounded-lg text-sm font-bold">儲存並連線</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 預設已填入您的 Google Apps Script 部署網址
+    const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycby0AzBT_oeWMQMvFOZEueLVLKH94xD74YjEqX4S3hupREkhpLkqOWfJ1CTSy62jnw_6/exec';
+    let apiUrl = localStorage.getItem('character_sheet_api_url') || DEFAULT_API_URL;
+
+    let gradesList = [
+      { grade: '7', cohort: '115' },
+      { grade: '8', cohort: '114' },
+      { grade: '9', cohort: '113' }
+    ];
+    let eventsList = [];
+
+    let selectedGrade = '7';
+    let selectedClass = '';
+    let selectedSeat = '';
+    let selectedEvent = '';
+    let pendingStudent = null;
+
+    // DOM 元素
+    const checkInForm = document.getElementById('checkInForm');
+    const eventSelect = document.getElementById('eventSelect');
+    const submitBtn = document.getElementById('submitBtn');
+    const setupBanner = document.getElementById('setupBanner');
+    const feedbackBox = document.getElementById('feedbackBox');
+    const feedbackIcon = document.getElementById('feedbackIcon');
+    const feedbackTitle = document.getElementById('feedbackTitle');
+    const feedbackMessage = document.getElementById('feedbackMessage');
+
+    // 初始化
+    window.addEventListener('DOMContentLoaded', () => {
+      if (!apiUrl) {
+        setupBanner.classList.remove('hidden');
+      } else {
+        loadInitData();
+      }
+    });
+
+    // 開啟選擇器
+    function openPicker(type) {
+      const modal = document.getElementById('pickerModal');
+      const titleEl = document.getElementById('pickerTitle');
+      const gridEl = document.getElementById('pickerGrid');
+      gridEl.innerHTML = '';
+
+      if (type === 'event') {
+        titleEl.textContent = '選擇活動';
+        gridEl.className = 'flex flex-col gap-2.5 max-h-[60vh] overflow-y-auto py-1';
+        if (eventsList.length === 0) {
+          gridEl.innerHTML = '<div class="text-center text-sm text-[#7a6b59] py-4">目前沒有開放的活動，請先至試算表「活動設定」新增。</div>';
+        } else {
+          eventsList.forEach(ev => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            const isActive = selectedEvent === ev.name;
+            btn.className = `w-full py-3 px-4 rounded-xl border text-left font-bold transition flex items-center justify-between ${isActive ? 'bg-[#9e352b] text-[#fdf8f3] border-[#7d261e]' : 'bg-[#fdfbf7] text-[#2b2620] border-[#cbbca4] hover:bg-[#e8decb] hover:border-[#9e352b]'}`;
+            btn.innerHTML = `<span>${ev.name}</span>${ev.limitOnce ? `<span class="text-xs px-2 py-0.5 rounded ${isActive ? 'bg-[#7d261e] text-[#fdf8f3]' : 'bg-[#e8decb] text-[#5c5042]'}">限一次</span>` : ''}`;
+            btn.onclick = () => {
+              selectedEvent = ev.name;
+              eventSelect.value = ev.name;
+              const el = document.getElementById('eventDisplay');
+              el.textContent = ev.name;
+              el.classList.remove('text-[#a89a86]');
+              closePicker();
+            };
+            gridEl.appendChild(btn);
+          });
+        }
+      } else if (type === 'grade') {
+        titleEl.textContent = '選擇年級';
+        gridEl.className = 'grid grid-cols-3 gap-4 py-2 justify-items-center';
+        gradesList.forEach(g => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `circle-btn w-16 h-16 text-lg ${selectedGrade === String(g.grade) ? 'active' : ''}`;
+          btn.textContent = `${g.grade}年`;
+          btn.onclick = () => {
+            selectedGrade = String(g.grade);
+            document.getElementById('gradeDisplay').textContent = `${selectedGrade} 年級`;
+            closePicker();
+          };
+          gridEl.appendChild(btn);
+        });
+      } else if (type === 'class') {
+        titleEl.textContent = '選擇班級 (1–28)';
+        gridEl.className = 'grid grid-cols-5 gap-3 py-1 justify-items-center max-h-[60vh] overflow-y-auto';
+        for (let i = 1; i <= 28; i++) {
+          const val = String(i).padStart(2, '0');
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `circle-btn ${selectedClass === val ? 'active' : ''}`;
+          btn.textContent = i;
+          btn.onclick = () => {
+            selectedClass = val;
+            const el = document.getElementById('classDisplay');
+            el.textContent = `${i} 班`;
+            el.classList.remove('text-[#a89a86]');
+            closePicker();
+          };
+          gridEl.appendChild(btn);
+        }
+      } else if (type === 'seat') {
+        titleEl.textContent = '選擇座號 (1–40)';
+        gridEl.className = 'grid grid-cols-5 gap-3 py-1 justify-items-center max-h-[60vh] overflow-y-auto';
+        for (let i = 1; i <= 40; i++) {
+          const val = String(i).padStart(2, '0');
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `circle-btn ${selectedSeat === val ? 'active' : ''}`;
+          btn.textContent = i;
+          btn.onclick = () => {
+            selectedSeat = val;
+            const el = document.getElementById('seatDisplay');
+            el.textContent = `${i} 號`;
+            el.classList.remove('text-[#a89a86]');
+            closePicker();
+          };
+          gridEl.appendChild(btn);
+        }
+      }
+
+      modal.classList.remove('hidden');
+    }
+
+    function closePicker() {
+      document.getElementById('pickerModal').classList.add('hidden');
+    }
+
+    function closePickerOnBackdrop(e) {
+      if (e.target.id === 'pickerModal') closePicker();
+    }
+
+    // 載入活動與年級資料
+    async function loadInitData() {
+      try {
+        const res = await fetch(`${apiUrl}?action=getInitData`);
+        const data = await res.json();
+        if (data.status === 'success') {
+          eventsList = data.events || [];
+          eventSelect.innerHTML = '';
+          const eventDisplay = document.getElementById('eventDisplay');
+          if (eventsList.length > 0) {
+            eventsList.forEach(ev => {
+              const opt = document.createElement('option');
+              opt.value = ev.name;
+              opt.textContent = ev.name;
+              eventSelect.appendChild(opt);
+            });
+            if (!selectedEvent || !eventsList.some(ev => ev.name === selectedEvent)) {
+              selectedEvent = eventsList[0].name;
+            }
+            eventSelect.value = selectedEvent;
+            eventDisplay.textContent = selectedEvent;
+            eventDisplay.classList.remove('text-[#a89a86]');
+          } else {
+            selectedEvent = '';
+            eventDisplay.textContent = '尚無開放活動';
+            eventDisplay.classList.add('text-[#a89a86]');
+          }
+
+          if (data.grades && data.grades.length > 0) {
+            gradesList = data.grades;
+            if (!gradesList.some(g => String(g.grade) === selectedGrade)) {
+              selectedGrade = String(gradesList[0].grade);
+              document.getElementById('gradeDisplay').textContent = `${selectedGrade} 年級`;
+            }
+          }
+          setupBanner.classList.add('hidden');
+        } else {
+          showFeedback('error', '初始化失敗', data.message || '無法讀取試算表資料。');
+        }
+      } catch (err) {
+        showFeedback('error', '連線錯誤', '無法連接 Google Apps Script，請確認網址與權限設定。');
+      }
+    }
+
+    // 第一步：送出表單先查詢學生姓名
+    checkInForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      hideFeedback();
+
+      if (!apiUrl) {
+        openSettings();
+        return;
+      }
+
+      if (!selectedEvent) {
+        showFeedback('warning', '尚未選擇活動', '請先點擊上方選擇要簽到的活動。');
+        return;
+      }
+
+      if (!selectedClass || !selectedSeat) {
+        showFeedback('warning', '尚未選擇完整', '請先點擊圓形按鈕選擇班級與座號。');
+        return;
+      }
+
+      const classSeat = selectedClass + selectedSeat;
+      setLoading(submitBtn, true, '查詢中...');
+
+      try {
+        const res = await fetch(`${apiUrl}?action=lookupStudent&grade=${encodeURIComponent(selectedGrade)}&classSeat=${encodeURIComponent(classSeat)}&eventName=${encodeURIComponent(selectedEvent)}`);
+        const data = await res.json();
+
+        if (data.status === 'success' && data.student) {
+          pendingStudent = data.student;
+          document.getElementById('confirmEvent').textContent = `活動：${selectedEvent}`;
+          document.getElementById('confirmClassInfo').textContent = `${selectedGrade} 年 ${parseInt(selectedClass, 10)} 班 ${parseInt(selectedSeat, 10)} 號`;
+          document.getElementById('confirmStudentName').textContent = data.student.name;
+          document.getElementById('confirmCountInfo').textContent = `總累計：${data.student.totalCount} 次`;
+          document.getElementById('confirmEventCountInfo').textContent = `此活動：${data.student.eventCount || 0} 次`;
+          document.getElementById('confirmModal').classList.remove('hidden');
+        } else {
+          showFeedback('error', '查無學生', data.message || '請確認年級、班級與座號是否正確。');
+        }
+      } catch (err) {
+        showFeedback('error', '查詢失敗', '無法連線至伺服器，請稍後再試。');
+      } finally {
+        setLoading(submitBtn, false, '查詢姓名');
+      }
+    });
+
+    // 第二步：確認姓名無誤後，正式蓋章寫入紀錄
+    async function executeCheckIn() {
+      if (!pendingStudent) return;
+      const confirmBtn = document.getElementById('confirmStampBtn');
+      setLoading(confirmBtn, true, '蓋章中...');
+
+      const eventName = selectedEvent || eventSelect.value;
+      const grade = selectedGrade;
+      const classSeat = selectedClass + selectedSeat;
+
+      try {
+        const res = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ grade, classSeat, eventName })
+        });
+        const data = await res.json();
+        closeConfirmModal();
+
+        if (data.status === 'success') {
+          showFeedback('success', '登錄成功', `${data.student.name} 同學已完成「${eventName}」簽到（累計 ${data.student.totalCount} 次）。`);
+          if (data.student.stickerEarned) {
+            document.getElementById('stickerStudentText').textContent = `${data.student.name} 同學（累計第 ${data.student.totalCount} 次）`;
+            document.getElementById('stickerModal').classList.remove('hidden');
+          }
+          // 清除座號方便下一位快速點選（保留年級與班級）
+          selectedSeat = '';
+          const seatDisplay = document.getElementById('seatDisplay');
+          seatDisplay.textContent = '請選擇';
+          seatDisplay.classList.add('text-[#a89a86]');
+        } else if (data.status === 'warning') {
+          showFeedback('warning', '無法重複參加', data.message);
+        } else {
+          showFeedback('error', '登錄失敗', data.message || '寫入資料時發生錯誤。');
+        }
+      } catch (err) {
+        closeConfirmModal();
+        showFeedback('error', '連線錯誤', '寫入紀錄失敗，請稍後再試。');
+      } finally {
+        setLoading(confirmBtn, false, '確認蓋章');
+      }
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('confirmModal').classList.add('hidden');
+      pendingStudent = null;
+    }
+
+    function openHistoryModal() {
+      if (!pendingStudent) return;
+      document.getElementById('historyTitle').textContent = `${pendingStudent.name} 的活動紀錄`;
+      document.getElementById('historySubtitle').textContent = `共 ${(pendingStudent.history || []).length} 筆參與明細（由新到舊）`;
+      const listEl = document.getElementById('historyList');
+      listEl.innerHTML = '';
+
+      const history = pendingStudent.history || [];
+      if (history.length === 0) {
+        listEl.innerHTML = '<div class="text-center text-sm text-[#7a6b59] py-8 bg-[#f4ecdb]/60 rounded-xl border border-[#e2d6c1]">尚無任何活動參與紀錄</div>';
+      } else {
+        history.forEach(item => {
+          const card = document.createElement('div');
+          card.className = 'p-3 rounded-xl bg-[#fdfbf7] border border-[#d6c7ad] text-left';
+          card.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-[#2b2620] text-sm">${item.event}</span>
+              <span class="text-xs px-2 py-0.5 rounded bg-[#f4ecdb] text-[#7a6b59] font-bold">第 ${item.count} 次</span>
+            </div>
+            <div class="flex items-center justify-between mt-1.5 text-xs text-[#7a6b59]">
+              <span>${item.time}</span>
+              <span>${item.grade ? item.grade + ' 年級' : ''}</span>
+            </div>
+            ${item.note ? `<div class="mt-1.5 text-xs text-[#9e352b] font-bold">${item.note}</div>` : ''}
+          `;
+          listEl.appendChild(card);
+        });
+      }
+
+      document.getElementById('historyModal').classList.remove('hidden');
+    }
+
+    function closeHistoryModal() {
+      document.getElementById('historyModal').classList.add('hidden');
+    }
+
+    function closeHistoryOnBackdrop(e) {
+      if (e.target.id === 'historyModal') closeHistoryModal();
+    }
+
+    function closeStickerModal() {
+      document.getElementById('stickerModal').classList.add('hidden');
+    }
+
+    function setLoading(btn, isLoading, text) {
+      btn.disabled = isLoading;
+      btn.textContent = text;
+    }
+
+    function showFeedback(type, title, message) {
+      feedbackBox.classList.remove('hidden', 'bg-[#edf7ed]', 'border-[#a5d6a7]', 'text-[#1e4620]', 'bg-[#fff4e5]', 'border-[#ffcc80]', 'text-[#663c00]', 'bg-[#fdeded]', 'border-[#ef9a9a]', 'text-[#5f2120]');
+      if (type === 'success') {
+        feedbackBox.classList.add('bg-[#edf7ed]', 'border-[#a5d6a7]', 'text-[#1e4620]');
+        feedbackIcon.textContent = '✓';
+      } else if (type === 'warning') {
+        feedbackBox.classList.add('bg-[#fff4e5]', 'border-[#ffcc80]', 'text-[#663c00]');
+        feedbackIcon.textContent = '!';
+      } else {
+        feedbackBox.classList.add('bg-[#fdeded]', 'border-[#ef9a9a]', 'text-[#5f2120]');
+        feedbackIcon.textContent = '✕';
+      }
+      feedbackTitle.textContent = title;
+      feedbackMessage.textContent = message;
+    }
+
+    function hideFeedback() {
+      feedbackBox.classList.add('hidden');
+    }
+
+    // 系統設定
+    function openSettings() {
+      document.getElementById('apiUrlInput').value = apiUrl;
+      document.getElementById('settingsModal').classList.remove('hidden');
+    }
+
+    function closeSettings() {
+      document.getElementById('settingsModal').classList.add('hidden');
+    }
+
+    function saveSettings() {
+      const val = document.getElementById('apiUrlInput').value.trim();
+      if (!val) return;
+      apiUrl = val;
+      localStorage.setItem('character_sheet_api_url', apiUrl);
+      closeSettings();
+      loadInitData();
+    }
+  </script>
+</body>
+</html>
